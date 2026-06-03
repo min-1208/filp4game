@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>4×4记忆翻牌</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#334155;display:flex;flex-direction:column;align-items:center;padding:20px;color:#fff}
+.top-info{display:flex;gap:30px;font-size:22px;margin-bottom:18px}
+.wrap{
+  display:grid;
+  grid-template-columns:repeat(4,70px);
+  gap:8px;
+  perspective:1000px;
+}
+.card{
+  width:70px;height:70px;
+  position:relative;cursor:pointer;
+  transform-style:preserve-3d;transition:0.45s;
+}
+.front,.back{
+  width:100%;height:100%;position:absolute;
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:32px;backface-visibility:hidden;
+}
+.front{background:#1e293b;}
+.back{background:#fdba74;transform:rotateY(180deg);}
+.card.open{transform:rotateY(180deg)}
+
+.pop-mask{
+  position:fixed;inset:0;background:rgba(0,0,0,0.75);
+  display:none;align-items:center;justify-content:center;
+}
+.pop-box{background:#fff;color:#222;padding:35px 45px;border-radius:12px;text-align:center}
+.pop-box button{margin-top:14px;padding:7px 18px;background:#3b82f6;color:#fff;border:none;border-radius:6px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="top-info">
+  <span>用时：<span id="time">00:00</span></span>
+  <span>步数：<span id="step">0</span></span>
+  <span>配对：<span id="pair">0</span>/8</span>
+</div>
+<div class="wrap" id="gameBox"></div>
+
+<div class="pop-mask" id="mask">
+  <div class="pop-box">
+    <h2>🎉通关成功</h2>
+    <p>总用时：<span id="resTime"></span></p>
+    <p>总步数：<span id="resStep"></span></p>
+    <button onclick="restart()">再来一局</button>
+  </div>
+</div>
+
+<script>
+//8种动物×2 =16张 4×4
+const animal = ['🐱','🐶','🐰','🦊','🐼','🐸','🦁','🐷'];
+let arr = [...animal,...animal];
+
+let step=0,pair=0,startFlag=null,timer=null,first=null,lock=false,sec=0;
+const box=document.getElementById('gameBox');
+const stepDom=document.getElementById('step');
+const pairDom=document.getElementById('pair');
+const timeDom=document.getElementById('time');
+const mask=document.getElementById('mask');
+const resTime=document.getElementById('resTime');
+const resStep=document.getElementById('resStep');
+
+function fmt(s){
+  let m=Math.floor(s/60),ss=s%60;
+  return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+}
+function startClock(){
+  sec=0;timer=setInterval(()=>{sec++;timeDom.innerText=fmt(sec)},1000)
+}
+function stopClock(){clearInterval(timer)}
+
+function init(){
+  box.innerHTML='';step=0;pair=0;first=null;lock=false;sec=0;startFlag=null;
+  stepDom.textContent=step;pairDom.textContent=pair;timeDom.textContent='00:00';
+  mask.style.display='none';stopClock();
+  arr.sort(()=>Math.random()-0.5);
+  arr.forEach(ico=>{
+    let d=document.createElement('div');
+    d.className='card';
+    d.dataset.ico=ico;
+    d.innerHTML=`<div class="front"></div><div class="back">${ico}</div>`;
+    d.onclick=click;
+    box.appendChild(d);
+  })
+}
+
+function click(){
+  if(lock||this===first||this.classList.contains('open'))return;
+  if(!startFlag){startFlag=true;startClock()}
+  step++;stepDom.innerText=step;
+  this.classList.add('open');
+  if(!first){
+    first=this;
+  }else{
+    lock=true;
+    if(first.dataset.ico===this.dataset.ico){
+      pair++;pairDom.innerText=pair;
+      first=null;lock=false;
+      if(pair===8){
+        stopClock();resTime.innerText=fmt(sec);resStep.innerText=step;mask.style.display='flex';
+      }
+    }else{
+      setTimeout(()=>{
+        first.classList.remove('open');this.classList.remove('open');first=null;lock=false;
+      },850)
+    }
+  }
+}
+function restart(){init()}
+init();
+</script>
+</body>
+</html>
